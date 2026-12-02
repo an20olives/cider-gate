@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Cider Gate logo">
+  <defs>
+    <linearGradient id="apple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ef5b4b"/><stop offset="1" stop-color="#b8322a"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7bc86c"/><stop offset="1" stop-color="#3f8f46"/>
+    </linearGradient>
+  </defs>
+  <path d="M128 70c-18-14-58-14-74 22-16 36 2 92 28 110 12 8 22 4 46-2 24 6 34 10 46 2 26-18 44-74 28-110-16-36-56-36-74-22z" fill="url(#apple)"/>
+  <path d="M128 70c0-26 14-42 34-50 2 24-10 44-34 50z" fill="url(#leaf)"/>
+  <path d="M128 70c2-14 2-24-2-36" stroke="#5a3a22" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M98 214v-62c0-18 14-32 30-32s30 14 30 32v62z" fill="#fff8ec"/>
+  <path d="M110 214v-60c0-10 8-18 18-18s18 8 18 18v60" fill="none" stroke="#b8322a" stroke-width="5"/>
+  <rect x="126" y="150" width="4" height="64" fill="#b8322a"/>
+  <circle cx="121" cy="184" r="3" fill="#b8322a"/><circle cx="135" cy="184" r="3" fill="#b8322a"/>
+</svg>

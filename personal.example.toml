@@ -1,0 +1,13 @@
+# Copy to personal/personal.toml (git-ignored) and edit. Installed to /etc/ciderpress/personal.toml by pi/scripts/install.sh.
+# Missing file = mail sending stays disabled and the packaged generic guide is used.
+
+[mail]
+main = "you@example.com"            # default sender; must be an address Mail/your SMTP provider allows
+alternate = "you.alt@example.com"   # optional; chosen only when explicitly asked
+
+[mail.signatures]                   # SMTP sends bypass Mail.app, so signatures are appended here
+main = "Your Name\nt: 555-0100\ne: you@example.com"
+alternate = "Your Name\nt: 555-0100\ne: you.alt@example.com"
+
+[guide]
+path = "/etc/ciderpress/reminders_system.md"   # your own rules; omit to use the packaged example

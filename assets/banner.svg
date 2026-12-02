@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="Cider Gate: approval-gated MCP gateway for Apple apps">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d1b2e"/><stop offset="1" stop-color="#3a1f2b"/>
+    </linearGradient>
+    <linearGradient id="apple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef5b4b"/><stop offset="1" stop-color="#b8322a"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7bc86c"/><stop offset="1" stop-color="#3f8f46"/></linearGradient>
+  </defs>
+  <rect width="1280" height="320" rx="24" fill="url(#bg)"/>
+  <g opacity=".07" fill="#fff"><circle cx="1130" cy="40" r="120"/><circle cx="1220" cy="290" r="90"/><circle cx="640" cy="330" r="70"/></g>
+  <g transform="translate(70 52) scale(.86)">
+    <path d="M128 70c-18-14-58-14-74 22-16 36 2 92 28 110 12 8 22 4 46-2 24 6 34 10 46 2 26-18 44-74 28-110-16-36-56-36-74-22z" fill="url(#apple)"/>
+    <path d="M128 70c0-26 14-42 34-50 2 24-10 44-34 50z" fill="url(#leaf)"/>
+    <path d="M128 70c2-14 2-24-2-36" stroke="#8a5a36" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M98 214v-62c0-18 14-32 30-32s30 14 30 32v62z" fill="#fff8ec"/>
+    <path d="M110 214v-60c0-10 8-18 18-18s18 8 18 18v60" fill="none" stroke="#b8322a" stroke-width="5"/>
+    <rect x="126" y="150" width="4" height="64" fill="#b8322a"/>
+  </g>
+  <text x="330" y="150" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="92" font-weight="700" fill="#fff8ec" letter-spacing="-2">Cider Gate</text>
+  <text x="334" y="204" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="30" fill="#f4c7bd">Let Claude reach your Apple apps. You hold the gate.</text>
+  <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#fff8ec">
+    <rect x="334" y="236" width="118" height="38" rx="19" fill="#ffffff" fill-opacity=".12"/><text x="354" y="262">Reminders</text>
+    <rect x="462" y="236" width="104" height="38" rx="19" fill="#ffffff" fill-opacity=".12"/><text x="482" y="262">Calendar</text>
+    <rect x="576" y="236" width="106" height="38" rx="19" fill="#ffffff" fill-opacity=".12"/><text x="596" y="262">Contacts</text>
+    <rect x="692" y="236" width="80" height="38" rx="19" fill="#ffffff" fill-opacity=".12"/><text x="712" y="262">Notes</text>
+    <rect x="782" y="236" width="76" height="38" rx="19" fill="#ffffff" fill-opacity=".12"/><text x="802" y="262">Mail</text>
+    <rect x="868" y="236" width="112" height="38" rx="19" fill="#ffffff" fill-opacity=".12"/><text x="888" y="262">Messages</text>
+  </g>
+</svg>

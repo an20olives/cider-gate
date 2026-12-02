@@ -1,0 +1,14 @@
+[Unit]
+Description=Tailscale node "cider" (userspace, public Funnel on 443 for the Cider Press gateway)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/sbin/tailscaled --tun=userspace-networking --socket=/run/tailscale-cider/tailscaled.sock --statedir=/var/lib/tailscale-cider --port=41642
+Restart=always
+RuntimeDirectory=tailscale-cider
+StateDirectory=tailscale-cider
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

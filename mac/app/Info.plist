@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.ciderpress.node</string>
+  <key>CFBundleName</key><string>CiderPress</string>
+  <key>CFBundleExecutable</key><string>CiderPress</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>Cider Press reads and updates your calendar events when you ask Claude to.</string>
+  <key>NSCalendarsUsageDescription</key><string>Cider Press reads and updates your calendar events when you ask Claude to.</string>
+  <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>Cider Press creates calendar events when you ask Claude to.</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>Cider Press reads and updates your reminders when you ask Claude to.</string>
+  <key>NSRemindersUsageDescription</key><string>Cider Press reads and updates your reminders when you ask Claude to.</string>
+  <key>NSRemindersWriteOnlyAccessUsageDescription</key><string>Cider Press creates reminders when you ask Claude to.</string>
+  <key>NSContactsUsageDescription</key><string>Cider Press looks up your contacts when you ask Claude to.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Cider Press reads and creates notes in Notes when you ask Claude to.</string>
+</dict>
+</plist>

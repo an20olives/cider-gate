@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" role="img" aria-label="Cider Gate architecture">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a7a8c"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3f8f46"/></marker>
+  </defs>
+  <style>
+    text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;fill:#25253a}
+    .box{fill:#fff8ec;stroke:#c9b8a0;stroke-width:1.5}.gate{fill:#fde8e4;stroke:#b8322a;stroke-width:2}.mac{fill:#eaf5ea;stroke:#3f8f46;stroke-width:1.5}
+    .t{font-size:17px;font-weight:700}.s{font-size:13px;fill:#55556b}.l{font-size:12px;fill:#6b6b80}
+  </style>
+  <rect width="1000" height="470" rx="16" fill="#ffffff" stroke="#e5e0d8"/>
+  <rect class="box" x="30" y="40" width="190" height="86" rx="12"/><text class="t" x="125" y="76" text-anchor="middle">Your phone</text><text class="s" x="125" y="98" text-anchor="middle">Claude app or Duet</text>
+  <rect class="box" x="30" y="190" width="190" height="86" rx="12"/><text class="t" x="125" y="226" text-anchor="middle">Anthropic cloud</text><text class="s" x="125" y="248" text-anchor="middle">calls your connector</text>
+  <rect class="box" x="30" y="340" width="190" height="86" rx="12"/><text class="t" x="125" y="376" text-anchor="middle">ntfy push</text><text class="s" x="125" y="398" text-anchor="middle">"approve this send?"</text>
+  <rect class="gate" x="310" y="60" width="330" height="350" rx="14"/>
+  <text class="t" x="475" y="92" text-anchor="middle">Gateway (always-on Linux box)</text>
+  <text class="s" x="475" y="114" text-anchor="middle">public HTTPS via Tailscale Funnel, port 443</text>
+  <g class="s"><text x="335" y="148">&#9679; Google sign-in, one allowed account</text><text x="335" y="172">&#9679; rate limit, scanner blocking, size caps</text><text x="335" y="196">&#9679; deny-by-default tool allowlist</text><text x="335" y="220">&#9679; untrusted-content labels</text><text x="335" y="244">&#9679; held sends: Approve link, single use</text><text x="335" y="268">&#9679; offline cache and write queue</text><text x="335" y="292">&#9679; audit log and security log</text><text x="335" y="316">&#9679; your rules, served to every client</text></g>
+  <text class="l" x="475" y="372" text-anchor="middle">nothing sends until you tap Approve</text>
+  <rect class="mac" x="730" y="120" width="240" height="130" rx="12"/><text class="t" x="850" y="152" text-anchor="middle">Your Mac</text>
+  <text class="s" x="850" y="176" text-anchor="middle">bridge on the Tailscale IP only</text><text class="s" x="850" y="198" text-anchor="middle">bearer token, native app perms</text><text class="s" x="850" y="220" text-anchor="middle">stays awake, lid closed, on power</text>
+  <rect class="box" x="730" y="300" width="240" height="110" rx="12"/><text class="t" x="850" y="330" text-anchor="middle">Apple apps</text>
+  <text class="s" x="850" y="354" text-anchor="middle">Reminders, Calendar, Contacts</text><text class="s" x="850" y="376" text-anchor="middle">Notes, Mail, Messages</text>
+  <path d="M125 126v62" stroke="#7a7a8c" stroke-width="2" marker-end="url(#a)" fill="none"/>
+  <path d="M220 233h88" stroke="#7a7a8c" stroke-width="2" marker-end="url(#a)" fill="none"/><text class="l" x="264" y="224" text-anchor="middle">HTTPS</text>
+  <path d="M310 383h-88" stroke="#3f8f46" stroke-width="2" marker-end="url(#g)" fill="none"/>
+  <path d="M30 383H12V83H28" stroke="#3f8f46" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#g)" fill="none"/><text class="l" x="262" y="372" text-anchor="middle">push</text>
+  <path d="M640 185h88" stroke="#7a7a8c" stroke-width="2" marker-end="url(#a)" fill="none"/><text class="l" x="684" y="176" text-anchor="middle">Tailscale</text>
+  <path d="M850 250v48" stroke="#7a7a8c" stroke-width="2" marker-end="url(#a)" fill="none"/>
+</svg>

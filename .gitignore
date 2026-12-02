@@ -1,0 +1,11 @@
+# Your private overlay: settings, your own rules, privacy markers. NEVER commit these.
+personal/
+.env
+.env.*
+*.token
+.venv/
+__pycache__/
+.pytest_cache/
+.superpowers/
+.import-backup/
+mac/app/build/

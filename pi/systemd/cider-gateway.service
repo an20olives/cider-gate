@@ -1,0 +1,31 @@
+[Unit]
+Description=Cider Press gateway (OAuth MCP proxy to the Mac)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+User=ciderpress
+Group=ciderpress
+EnvironmentFile=/etc/ciderpress/gateway.env
+Environment=FASTMCP_HOME=/var/lib/ciderpress
+LoadCredential=mac_token:/etc/ciderpress/mac_token
+LoadCredential=google_client_id:/etc/ciderpress/google_client_id
+LoadCredential=google_client_secret:/etc/ciderpress/google_client_secret
+LoadCredential=jwt_key:/etc/ciderpress/jwt_key
+LoadCredential=ntfy_topic:/etc/ciderpress/ntfy_topic
+ExecStart=/opt/ciderpress/pi/gateway/.venv/bin/cider-gateway
+Restart=always
+RestartSec=5
+StateDirectory=ciderpress
+LogsDirectory=ciderpress
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

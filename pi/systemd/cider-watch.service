@@ -1,0 +1,25 @@
+[Unit]
+Description=Cider Press watcher (push alert when the Mac stays offline)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ciderpress
+Group=ciderpress
+EnvironmentFile=/etc/ciderpress/gateway.env
+Environment=CIDER_DB=/var/lib/ciderpress/queue.db
+LoadCredential=ntfy_topic:/etc/ciderpress/ntfy_topic
+ExecStart=/opt/ciderpress/pi/gateway/.venv/bin/python -m cider_gateway.watch
+Restart=always
+RestartSec=10
+StateDirectory=ciderpress
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
