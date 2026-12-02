@@ -1,5 +1,6 @@
-"""Build the public repo tree from the private one. Allowlist only; fail-closed PII scan; fresh git history.
-Usage: python tools/export_public.py OUT_DIR [--commit]
+"""Build the public repo tree from the private one. Allowlist only; fail-closed PII scan; history is appended to.
+Usage: python tools/export_public.py OUT_DIR [--commit] [--message MSG] [--fresh]
+--fresh discards history and starts over (needs a force push).
 The private repo is never modified. `personal/` (settings, your guide, markers, one-off tools) is never copied."""
 import shutil
 import subprocess
@@ -65,14 +66,24 @@ def main(argv):
     print(f"clean: {sum(1 for _ in out.rglob('*') if _.is_file() and '.git' not in _.parts)} files exported, 0 findings")
     if "--commit" in argv:
         owner = "an20olives"  # GitHub login; commits use the no-reply address so no personal email is published
-        ident = ["-c", f"user.name={owner}", "-c", f"user.email={owner}@users.noreply.github.com"]
-        shutil.rmtree(out / ".git", ignore_errors=True)  # always a fresh history
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True)
-        subprocess.run(["git", "add", "-A"], cwd=out, check=True)
-        subprocess.run(["git", *ident, "commit", "-q", "-m", "Initial public release"], cwd=out, check=True)
+        email = f"{owner}@users.noreply.github.com"
+        ident = ["-c", f"user.name={owner}", "-c", f"user.email={email}"]
+        msg = "Update"
+        if "--message" in argv:
+            msg = argv[argv.index("--message") + 1]
+        fresh = "--fresh" in argv or not (out / ".git").exists()
+        if fresh:
+            shutil.rmtree(out / ".git", ignore_errors=True)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True)
+            msg = "Initial public release"
         subprocess.run(["git", "config", "user.name", owner], cwd=out, check=True)
-        subprocess.run(["git", "config", "user.email", f"{owner}@users.noreply.github.com"], cwd=out, check=True)
-        print("committed (single fresh commit, no-reply identity)")
+        subprocess.run(["git", "config", "user.email", email], cwd=out, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=out, check=True)
+        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=out).returncode == 0 and not fresh:
+            print("no changes to commit")
+            return 0
+        subprocess.run(["git", *ident, "commit", "-q", "-m", msg], cwd=out, check=True)
+        print("committed (" + ("fresh history" if fresh else "added on top of existing history") + ", no-reply identity)")
     return 0
 
 
