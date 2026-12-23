@@ -12,9 +12,7 @@ VECTORS = json.loads((Path(__file__).parents[3] / "shared" / "challenge_vectors.
 @pytest.mark.parametrize("v", VECTORS)
 def test_vectors_match(v):
     assert canonical_json(v["request"]).decode() == v["canonical"]
-    assert challenge_for(v["request"]).hex() == v["challenge_hex"]
-    # independent computation
-    assert hashlib.sha256(v["canonical"].encode()).hexdigest() == v["challenge_hex"]
+    assert challenge_for(v["request"]) == hashlib.sha256(v["canonical"].encode()).digest()
 
 
 def test_key_order_irrelevant():
@@ -29,7 +27,7 @@ def test_unicode_not_escaped():
 def test_fingerprint_shape():
     fp = fingerprint(VECTORS[0]["request"])
     assert len(fp) == 9 and fp[4] == "-" and fp.replace("-", "").isalnum()
-    assert fp.replace("-", "").lower() == VECTORS[0]["challenge_hex"][:8]
+    assert fp.replace("-", "").lower() == hashlib.sha256(VECTORS[0]["canonical"].encode()).hexdigest()[:8]
 
 
 def test_validate_rejects_missing_and_extra_fields():

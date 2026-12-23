@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pii_scan import load_markers, scan_tree  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-INCLUDE = ["mac", "pi", "tools"]  # directories copied as-is (minus skipped names)
+INCLUDE = ["mac", "pi", "shared", "tools"]  # directories copied as-is (minus skipped names)
 SKIP = {".venv", "__pycache__", ".pytest_cache", "build", ".DS_Store", "node_modules", ".git", ".superpowers"}
 SKIP_FILES = {"mac/app/build"}  # directory prefixes to skip
 ROOT_FILES_FROM_PUBLIC = True  # everything under public/ is copied to the repo root

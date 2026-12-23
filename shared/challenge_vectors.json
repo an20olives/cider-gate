@@ -1,0 +1,61 @@
+[
+ {
+  "request": {
+   "approval_id": "a1",
+   "kind": "mail",
+   "tool": "mail_send-email",
+   "args": {
+    "to": [
+     "x@example.com"
+    ],
+    "subject": "Hi",
+    "body": "Hello"
+   },
+   "expires_at": 1800000,
+   "nonce": "n1"
+  },
+  "canonical": "{\"approval_id\":\"a1\",\"args\":{\"body\":\"Hello\",\"subject\":\"Hi\",\"to\":[\"x@example.com\"]},\"expires_at\":1800000,\"kind\":\"mail\",\"nonce\":\"n1\",\"tool\":\"mail_send-email\"}"
+ },
+ {
+  "request": {
+   "approval_id": "a2",
+   "kind": "mail",
+   "tool": "mail_send-email",
+   "args": {
+    "to": [
+     "é@example.com"
+    ],
+    "subject": "Café ☕",
+    "body": "Zoë said \"hi\"\nline2"
+   },
+   "expires_at": 1800000.5,
+   "nonce": "n2"
+  },
+  "canonical": "{\"approval_id\":\"a2\",\"args\":{\"body\":\"Zoë said \\\"hi\\\"\\nline2\",\"subject\":\"Café ☕\",\"to\":[\"é@example.com\"]},\"expires_at\":1800000.5,\"kind\":\"mail\",\"nonce\":\"n2\",\"tool\":\"mail_send-email\"}"
+ },
+ {
+  "request": {
+   "approval_id": "a3",
+   "kind": "messages",
+   "tool": "messages_send_raw",
+   "args": {
+    "text": "yo",
+    "handle": "+15555550100",
+    "opts": {
+     "b": [
+      1,
+      2,
+      {
+       "z": null,
+       "a": true
+      }
+     ],
+     "a": 1
+    }
+   },
+   "expires_at": 1800600,
+   "nonce": "n3"
+  },
+  "canonical": "{\"approval_id\":\"a3\",\"args\":{\"handle\":\"+15555550100\",\"opts\":{\"a\":1,\"b\":[1,2,{\"a\":true,\"z\":null}]},\"text\":\"yo\"},\"expires_at\":1800600,\"kind\":\"messages\",\"nonce\":\"n3\",\"tool\":\"messages_send_raw\"}"
+ }
+]
