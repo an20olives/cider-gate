@@ -1,56 +1,20 @@
-"""stdio apple-events -> authenticated Streamable HTTP, bound to the Tailscale IPv4 only."""
-import ipaddress
-import os
-import subprocess
+"""stdio apple-events -> authenticated Streamable HTTP, bound to loopback only.
+Tailscale forwards the tailnet port to it (`tailscale serve --tcp`), so nothing here listens on a network."""
 import sys
-import time
 
 import uvicorn
 from fastmcp import FastMCP
 
 from .auth import BearerAuth
 from .config import Config, load
-from . import contacts, messages, messages_send, native, notes
+from . import capabilities, contacts, messages, messages_send, native, notes
 from .autotag import AutoNativeTags
-
-CGNAT = ipaddress.ip_network("100.64.0.0/10")
-
-
-class TailscaleUnavailable(Exception):
-    pass
+from .enroll import make_enroll_tools
+from .gate import SendGate, make_approved_send, make_breakglass_send
+from .trust import TrustStore
 
 
-def parse_ifconfig_ips(text: str) -> list[str]:
-    return [line.split()[1] for line in text.splitlines() if line.strip().startswith("inet ")]
-
-
-def _interface_ips() -> str | None:
-    """Read local addresses with ifconfig. Deliberately never runs the Tailscale binary:
-    polling it from launchd crashed the Tailscale app."""
-    try:
-        r = subprocess.run(["/sbin/ifconfig", "-a"], capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return "\n".join(parse_ifconfig_ips(r.stdout)) if r.returncode == 0 else None
-
-
-def tailscale_ipv4(timeout_s: float = 120, run=_interface_ips, sleep=time.sleep, clock=time.monotonic) -> str:
-    """Poll until Tailscale reports an address in 100.64.0.0/10; never accept anything else."""
-    start = clock()
-    while clock() - start < timeout_s:
-        out = run()
-        for line in (out or "").split():
-            try:
-                ip = ipaddress.ip_address(line)
-            except ValueError:
-                continue
-            if ip.version == 4 and ip in CGNAT:
-                return str(ip)
-        sleep(1)
-    raise TailscaleUnavailable(f"no Tailscale IPv4 after {timeout_s}s")
-
-
-def build_app(cfg: Config):
+def build_proxy(cfg: Config) -> FastMCP:
     spec = {"mcpServers": {"apple": {"command": cfg.upstream[0], "args": cfg.upstream[1:]}}}
     proxy = FastMCP.as_proxy(spec, name="cider-press")
     if cfg.mail_upstream:
@@ -113,15 +77,27 @@ def build_app(cfg: Config):
         """INTERNAL: send an iMessage. Only the gateway calls this, after phone approval; never exposed to clients."""
         return messages_send.send_message(handle, text)
 
+    if cfg.trust_path:  # approvals configured (always, via load()); bare test configs skip it
+        proxy.tool(make_approved_send(proxy, cfg), name="approved_send")
+        proxy.tool(make_breakglass_send(proxy, cfg), name="breakglass_send")
+        begin, finish, remove = make_enroll_tools(cfg)
+        proxy.tool(begin, name="enroll_begin")
+        proxy.tool(finish, name="enroll_finish")
+        proxy.tool(remove, name="remove_device")
+        proxy.add_middleware(SendGate(TrustStore(cfg.trust_path)))
+    capabilities.register(proxy)
     proxy.add_middleware(AutoNativeTags())
-    return BearerAuth(proxy.http_app(path="/mcp"), cfg.token)
+    return proxy
+
+
+def build_app(cfg: Config):
+    return BearerAuth(build_proxy(cfg).http_app(path="/mcp"), cfg.token)
 
 
 def main():
     cfg = load()
-    host = cfg.host or tailscale_ipv4()
-    print(f"cider-bridge listening on {host}:{cfg.port}", file=sys.stderr, flush=True)
-    uvicorn.run(build_app(cfg), host=host, port=cfg.port, log_level="info")
+    print(f"cider-bridge listening on {cfg.host}:{cfg.port}", file=sys.stderr, flush=True)
+    uvicorn.run(build_app(cfg), host=cfg.host, port=cfg.port, log_level="info")
 
 
 if __name__ == "__main__":

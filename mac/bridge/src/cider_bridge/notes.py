@@ -1,4 +1,4 @@
-"""Apple Notes: search, read, list folders, create. No delete/move/update by construction.
+"""Apple Notes: search, read, list folders, create, append, update, delete (to Recently Deleted). No move/purge.
 Runs JXA via osascript; user text is passed as a JSON argument, never spliced into the script."""
 import json
 import subprocess
@@ -14,6 +14,16 @@ return JSON.stringify(hits.slice(0, a.limit).map(n => ({id: n.id(), name: n.name
     "read": _COMMON + """const n = Notes.notes.byId(a.id);
 return JSON.stringify({id: n.id(), name: n.name(), folder: n.container().name(),
   modified: n.modificationDate().toISOString(), text: n.plaintext().slice(0, a.max)});""",
+    "append": _COMMON + """const n = Notes.notes.byId(a.id);
+n.body = n.body() + a.html;
+return JSON.stringify({id: n.id(), name: n.name()});""",
+    "update": _COMMON + """const n = Notes.notes.byId(a.id);
+n.body = a.html;
+return JSON.stringify({id: n.id(), name: n.name()});""",
+    "delete": _COMMON + """const n = Notes.notes.byId(a.id);
+const info = {id: n.id(), name: n.name()};
+Notes.delete(n);
+return JSON.stringify(info);""",
     "create": _COMMON + """const props = {body: a.html};
 const target = a.folder ? Notes.folders.byName(a.folder) : Notes.defaultAccount().folders.byName('Notes');
 const n = Notes.Note(props); target.notes.push(n);
@@ -70,6 +80,44 @@ def create_note(title, body, folder=None, runner=None):
         raise ValueError("title required (max 200 chars); body max 50,000 chars")
     html = "".join(f"<div>{_esc(line) or '<br>'}</div>" for line in (body or "").splitlines()) or "<div><br></div>"
     return _call("create", {"title": title, "html": f"<h1>{_esc(title)}</h1>{html}", "folder": folder}, runner)
+
+
+def _check_id(note_id):
+    if not note_id or len(note_id) > 300:
+        raise ValueError("invalid note id")
+    return note_id
+
+
+def _html(text):
+    return "".join(f"<div>{_esc(line) or '<br>'}</div>" for line in (text or "").splitlines()) or "<div><br></div>"
+
+
+def append_note(note_id, text, runner=None):
+    if not (text or "").strip() or len(text) > MAX_BODY:
+        raise ValueError(f"text required (max {MAX_BODY} characters)")
+    return _call("append", {"id": _check_id(note_id), "html": _html(text)}, runner)
+
+
+def update_note(note_id, title=None, body=None, runner=None):
+    """Replace the whole note. Notes shows the first line as the title, so a new title becomes an <h1> first line."""
+    if title is None and body is None:
+        raise ValueError("give a title, a body, or both")
+    title = (title or "").strip() if title is not None else None
+    if title is not None and (not title or len(title) > 200):
+        raise ValueError("title must be 1-200 characters")
+    if body is not None and len(body) > MAX_BODY:
+        raise ValueError(f"body max {MAX_BODY} characters")
+    if title is None or body is None:  # keep the part we were not given
+        cur = read_note(note_id, runner)
+        lines = (cur.get("text") or "").split("\n", 1)
+        title = title if title is not None else lines[0]
+        body = body if body is not None else (lines[1] if len(lines) > 1 else "")
+    return _call("update", {"id": _check_id(note_id), "html": f"<h1>{_esc(title)}</h1>{_html(body)}"}, runner)
+
+
+def delete_note(note_id, runner=None):
+    """Moves the note to Recently Deleted (recoverable for 30 days)."""
+    return _call("delete", {"id": _check_id(note_id)}, runner)
 
 
 def _esc(s):

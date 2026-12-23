@@ -51,3 +51,10 @@ def make_cfg():
                                       "alternate": "Alex Example\nt: 555-0100\ne: me.alt@example.com"}))
 
     return _make
+
+
+def view(ap, aid):
+    """Everything the approval card would show for a held send (summary + the exact signed args), as text."""
+    import json
+    card = ap.card(aid)
+    return json.dumps(card["summary"], ensure_ascii=False) + json.dumps(card["request"]["args"], ensure_ascii=False)

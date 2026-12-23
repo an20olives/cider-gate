@@ -13,9 +13,9 @@ def test_scripts_pass_arguments_as_json_not_string_concatenation():
 
 
 def test_only_known_actions_exist():
-    for ok in ("folders", "search", "read", "create"):
+    for ok in ("folders", "search", "read", "create", "append", "update", "delete"):
         notes.build_script(ok, {})
-    for bad in ("delete", "move", "update", "empty_trash"):
+    for bad in ("move", "empty_trash", "purge"):  # delete only ever goes to Recently Deleted
         with pytest.raises(ValueError):
             notes.build_script(bad, {})
 
@@ -49,3 +49,40 @@ def test_runner_error_is_readable():
 def test_create_script_lets_notes_derive_the_title_from_the_body():
     src = notes.build_script("create", {})
     assert "name: a.title" not in src and "body: a.html" in src
+
+
+def _capture():
+    calls = []
+
+    def runner(action, args):
+        calls.append((action, args))
+        return json.dumps({"id": "x", "name": "n", "text": "Old title\nold body"})
+    return calls, runner
+
+
+def test_append_update_delete_pass_text_as_json_data():
+    import json as _j  # noqa: F401
+    calls, r = _capture()
+    notes.append_note("id1", 'a "quote" <b>\nline2', r)
+    notes.update_note("id1", title="T", body="B", runner=r)
+    notes.delete_note("id1", r)
+    assert [c[0] for c in calls] == ["append", "update", "delete"]
+    assert "&lt;b&gt;" in calls[0][1]["html"] and calls[1][1]["html"].startswith("<h1>T</h1>")
+    assert calls[2][1] == {"id": "id1"}
+    for action in ("append", "update", "delete"):
+        assert "quote" not in notes.build_script(action, {})  # user text is never in the script
+
+
+def test_update_keeps_the_part_not_given_and_validates():
+    calls, r = _capture()
+    notes.update_note("id1", title="New", runner=r)
+    assert calls[-1][1]["html"] == "<h1>New</h1><div>old body</div>"
+    notes.update_note("id1", body="fresh", runner=r)
+    assert calls[-1][1]["html"] == "<h1>Old title</h1><div>fresh</div>"
+    for bad in (dict(), dict(title="  "), dict(title="x" * 201)):
+        with pytest.raises(ValueError):
+            notes.update_note("id1", runner=r, **bad)
+    with pytest.raises(ValueError):
+        notes.append_note("id1", "  ", r)
+    with pytest.raises(ValueError):
+        notes.delete_note("", r)

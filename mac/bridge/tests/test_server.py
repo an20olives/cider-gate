@@ -10,39 +10,15 @@ import uvicorn
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 
-from cider_bridge.config import Config
-from cider_bridge.server import TailscaleUnavailable, build_app, tailscale_ipv4
+from cider_bridge.config import Config, load
+from cider_bridge.server import build_app
 
 FIXTURE = str(Path(__file__).parent / "fixtures" / "echo_server.py")
 TOKEN = "t" * 32
 
 
-def make_runner(outputs):
-    seq = list(outputs)
-
-    def run():
-        return seq.pop(0) if len(seq) > 1 else seq[0]
-
-    return run
-
-
-def test_tailscale_ip_waits_then_returns():
-    sleeps = []
-    run = make_runner([None, None, "100.64.0.5\n"])
-    ip = tailscale_ipv4(timeout_s=5, run=run, sleep=sleeps.append, clock=iter(range(100)).__next__)
-    assert ip == "100.64.0.5" and len(sleeps) == 2
-
-
-def test_tailscale_ip_never_returns_non_100():
-    run = make_runner(["203.0.113.5\n"])
-    with pytest.raises(TailscaleUnavailable):
-        tailscale_ipv4(timeout_s=3, run=run, sleep=lambda s: None, clock=iter(range(100)).__next__)
-
-
-def test_tailscale_ip_rejects_100_outside_cgnat():
-    run = make_runner(["100.200.0.1\n"])
-    with pytest.raises(TailscaleUnavailable):
-        tailscale_ipv4(timeout_s=3, run=run, sleep=lambda s: None, clock=iter(range(100)).__next__)
+def test_bridge_listens_on_loopback_only():
+    assert load(env={"CIDER_BRIDGE_TOKEN": TOKEN}).host == "127.0.0.1"
 
 
 def free_port():
@@ -82,21 +58,6 @@ async def test_no_token_rejected_before_upstream(served):
     assert r.status_code == 401
 
 
-IFCONFIG = """lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384
-\tinet 127.0.0.1 netmask 0xff000000
-en0: flags=8863<UP,BROADCAST> mtu 1500
-\tinet 203.0.113.20 netmask 0xffffff00 broadcast 203.0.113.255
-utun4: flags=8051<UP,POINTOPOINT,RUNNING,MULTICAST> mtu 1280
-\tinet 100.64.0.9 --> 100.64.0.9 netmask 0xffffffff
-"""
-
-
-def test_ifconfig_parse_finds_tailscale_address():
-    from cider_bridge.server import parse_ifconfig_ips
-
-    assert parse_ifconfig_ips(IFCONFIG) == ["127.0.0.1", "203.0.113.20", "100.64.0.9"]
-
-
 def test_default_lookup_never_runs_tailscale_binary():
     import inspect
 
@@ -113,13 +74,17 @@ async def test_native_tag_tool_is_exposed_alongside_proxied_tools(served):
     assert "reminders_native_tags" in names and "echo" in names
 
 
-async def test_contacts_and_notes_tools_exposed_without_any_delete(served):
+async def test_contacts_and_notes_tools_exposed_deletes_are_marked_destructive_and_never_purge(served):
     url = f"http://127.0.0.1:{served.port}/mcp"
     async with Client(StreamableHttpTransport(url, headers={"Authorization": f"Bearer {TOKEN}"})) as c:
-        names = [t.name for t in await c.list_tools()]
+        tools = {t.name: t for t in await c.list_tools()}
+    names = list(tools)
     for n in ("contacts_search", "notes_folders", "notes_search", "notes_read", "notes_create"):
         assert n in names
-    assert not [n for n in names if "delete" in n or "trash" in n]
+    deletes = [n for n in names if "delete" in n]
+    assert set(deletes) >= {"notes_delete", "files_delete"}
+    assert all(tools[n].annotations.destructiveHint is True for n in deletes if n.startswith(("notes_", "files_")))
+    assert not [n for n in names if "trash" in n or "purge" in n or "empty" in n]
 
 
 async def test_mail_server_is_mounted_under_prefix_next_to_apple_tools():

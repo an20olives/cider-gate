@@ -5,7 +5,7 @@ from fastmcp.client.transports import StreamableHttpTransport
 from cider_gateway.app import build_app, make_call_mac
 from cider_gateway.approvals import Approvals
 from cider_gateway.store import Store
-from tests.conftest import serve
+from tests.conftest import serve, view
 from tests.fixtures import fake_mac as fm
 
 
@@ -14,7 +14,7 @@ def rig(fake_mac, make_cfg):
     fm.SENT.clear()
     cfg = make_cfg(fake_mac)
     store, sent = Store(":memory:"), []
-    ap = Approvals(store, make_call_mac(cfg), lambda t, m, click=None: sent.append((t, m, click)), cfg.public_url)
+    ap = Approvals(store, make_call_mac(cfg), lambda t, m, click=None: sent.append((t, m, click)))
     server, thread = serve(build_app(cfg, store=store, approvals=ap), cfg.port)
     yield f"http://127.0.0.1:{cfg.port}/mcp", ap, sent
     server.should_exit = True
@@ -26,11 +26,10 @@ async def test_send_to_a_contact_is_held_then_sent_after_approval(rig):
     async with Client(StreamableHttpTransport(url)) as c:
         r = await c.call_tool("messages_send", {"to": "Mia", "text": "Running 10 min late"})
     assert r.structured_content["status"] == "pending" and fm.SENT == []
-    tok = sent[0][2].split("t=")[1]
-    page = ap.page(r.structured_content["id"], tok)
+    page = view(ap, r.structured_content["id"])
     assert "Mia Lopez" in page and "+1 555 010 0000" in page and "Running 10 min late" in page
     assert "Running 10 min late" not in sent[0][1]  # not in the push notification
-    await ap.decide(r.structured_content["id"], tok, True)
+    await ap.decide_signed(r.structured_content["id"], {})
     assert fm.SENT == [{"tool": "imessage", "handle": "+1 555 010 0000", "text": "Running 10 min late"}]
 
 
@@ -58,7 +57,7 @@ async def test_exact_full_name_resolves_when_a_substring_would_be_ambiguous(rig)
     async with Client(StreamableHttpTransport(url)) as c:
         r = await c.call_tool("messages_send", {"to": "dana a", "text": "hi"})  # matches Dana A and Dana B by substring; exact name is unique
     assert r.structured_content["status"] == "pending"
-    assert "Dana A" in ap.page(r.structured_content["id"], sent[0][2].split("t=")[1])
+    assert "Dana A" in view(ap, r.structured_content["id"])
 
 
 async def test_label_picks_the_business_number_and_default_stays_first(rig):
@@ -68,5 +67,5 @@ async def test_label_picks_the_business_number_and_default_stays_first(rig):
         dflt = await c.call_tool("messages_send", {"to": "Mia", "text": "hi"})
         with pytest.raises(Exception):
             await c.call_tool("messages_send", {"to": "Mia", "text": "hi", "label": "fax"})
-    assert "+1 555 010 9999" in ap.page(biz.structured_content["id"], sent[0][2].split("t=")[1])
-    assert "+1 555 010 0000" in ap.page(dflt.structured_content["id"], sent[1][2].split("t=")[1])
+    assert "+1 555 010 9999" in view(ap, biz.structured_content["id"])
+    assert "+1 555 010 0000" in view(ap, dflt.structured_content["id"])

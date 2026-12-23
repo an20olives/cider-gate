@@ -20,8 +20,9 @@ def gateway(fake_mac, make_cfg):
 async def test_tools_list_matches_mac(gateway):
     async with Client(StreamableHttpTransport(gateway)) as c:
         names = sorted(t.name for t in await c.list_tools())
-    assert names == ["cider_approval_status", "cider_queue_status", "contacts_search", "mail_get_message", "mail_reply",
-                     "mail_reply_to_message", "mail_send", "messages_send", "reminders_lists", "reminders_system_guide", "reminders_tasks"]
+    assert names == ["cider_approval_status", "cider_queue_status", "contacts_search", "files_delete", "hue_list", "hue_set", "mail_get_message", "mail_reply",
+                     "mail_reply_to_message", "mail_send", "messages_send", "notes_append", "reminders_lists", "reminders_system_guide",
+                     "reminders_tasks", "shortcuts_list", "shortcuts_run"]
     assert "mail_send_email" not in names  # raw send tool is never exposed
 
 

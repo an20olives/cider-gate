@@ -18,6 +18,10 @@ _RAW_ALLOWED = {
     "calendar_calendars", "calendar_events", "reminders_lists", "reminders_subtasks", "reminders_tasks",
     "reminders_native_tags", "reminders_system_guide", "cider_queue_status", "cider_approval_status",
     "contacts_search", "notes_folders", "notes_search", "notes_read", "notes_create",
+    "notes_append", "notes_update", "notes_delete",  # destructive ones are marked so the user can set "Ask"
+    "files_search", "files_read", "files_write", "files_move", "files_delete",
+    "focus_status", "hue_list", "hue_set", "hue_scene",
+    "music_status", "music_search", "music_playlists", "music_play", "music_control", "music_volume", "shortcuts_list", "shortcuts_run",  # shortcuts_run is gateway-owned: open runs now, gated is held for passkey
     "messages_chats", "messages_search", "messages_read", "messages_send",
     "mail_send", "mail_reply",  # gateway-owned: hold the send for phone approval
     "mail_list-accounts", "mail_list-mailboxes", "mail_list-messages", "mail_search-messages", "mail_get-message",

@@ -13,6 +13,7 @@ LoadCredential=google_client_id:/etc/ciderpress/google_client_id
 LoadCredential=google_client_secret:/etc/ciderpress/google_client_secret
 LoadCredential=jwt_key:/etc/ciderpress/jwt_key
 LoadCredential=ntfy_topic:/etc/ciderpress/ntfy_topic
+LoadCredential=vapid_private:/etc/ciderpress/vapid_private
 ExecStart=/opt/ciderpress/pi/gateway/.venv/bin/cider-gateway
 Restart=always
 RestartSec=5

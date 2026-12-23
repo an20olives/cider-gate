@@ -1,5 +1,6 @@
 #!/bin/bash
 # Run ON THE PI as root, from a copy of this repo:  sudo bash pi/scripts/install.sh
+# The VAPID key for push notifications IS created here (once). Set CIDER_APPROVAL_ORIGIN in gateway.env.
 # Secrets are NOT created here: put mac_token, google_client_id, google_client_secret in /etc/ciderpress yourself.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "run with sudo" >&2; exit 1; }
@@ -18,6 +19,8 @@ chown root:ciderpress /etc/ciderpress/*; chmod 640 /etc/ciderpress/*
 mkdir -p /opt/ciderpress && rsync -a --delete --exclude .venv --exclude .git "$SRC/pi" /opt/ciderpress/
 ( cd /opt/ciderpress/pi/gateway && python3 -m venv .venv && .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q . ) \
   || { echo "pip install failed" >&2; exit 1; }
+/opt/ciderpress/pi/gateway/.venv/bin/python -c "from cider_gateway.push import ensure_vapid_key; ensure_vapid_key('/etc/ciderpress/vapid_private')"
+chown root:ciderpress /etc/ciderpress/vapid_private; chmod 640 /etc/ciderpress/vapid_private
 chown -R root:root /opt/ciderpress
 install -m 644 "$SRC/pi/systemd/cider-gateway.service" "$SRC/pi/systemd/cider-watch.service" /etc/systemd/system/
 systemctl daemon-reload && systemctl enable cider-gateway cider-watch && systemctl restart cider-gateway cider-watch

@@ -1,4 +1,6 @@
 """Keep the tool list available while the Mac is offline (FastMCP looks tools up on the Mac before any middleware runs)."""
+import asyncio
+
 import mcp.types
 from fastmcp.server.proxy import ProxyTool, ProxyToolManager
 from fastmcp.tools.tool_manager import ToolManager
@@ -8,6 +10,7 @@ from .offline import looks_offline
 from .policy import safe_name, tool_allowed
 
 KEY = "__tools__"
+LIST_TIMEOUT_S = 4  # well under client patience; the full MCP timeout is 12 s
 
 
 def _no_schema(tool):
@@ -33,10 +36,12 @@ class ResilientToolManager(ProxyToolManager):
         self.store = store
 
     async def get_tools(self):
+        # Listing tools is read-only, so any failure (including a Mac that accepts but never answers,
+        # e.g. Tailscale stopped on the Mac) may fall back to the saved list. Writes keep the strict rule.
         try:
-            tools = await super().get_tools()
+            tools = await asyncio.wait_for(super().get_tools(), LIST_TIMEOUT_S)
         except Exception as e:
-            if not looks_offline(e):
+            if self.store.cache_get(KEY) is None and not looks_offline(e):
                 raise
             return await self._from_snapshot()
         snap = [t.to_mcp_tool().model_dump(mode="json", exclude_none=True)

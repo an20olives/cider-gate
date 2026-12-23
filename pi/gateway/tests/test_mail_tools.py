@@ -5,7 +5,7 @@ from fastmcp.client.transports import StreamableHttpTransport
 from cider_gateway.app import build_app, make_call_mac
 from cider_gateway.approvals import Approvals
 from cider_gateway.store import Store
-from tests.conftest import serve
+from tests.conftest import serve, view
 from tests.fixtures import fake_mac as fm
 
 SIG_MAIN = "Alex Example\nt: 555-0100\ne: me@example.com"
@@ -17,7 +17,7 @@ def rig(fake_mac, make_cfg):
     fm.SENT.clear()
     cfg = make_cfg(fake_mac)
     store, sent = Store(":memory:"), []
-    ap = Approvals(store, make_call_mac(cfg), lambda t, m, click=None: sent.append((t, m, click)), cfg.public_url)
+    ap = Approvals(store, make_call_mac(cfg), lambda t, m, click=None: sent.append((t, m, click)))
     server, thread = serve(build_app(cfg, store=store, approvals=ap), cfg.port)
     yield f"http://127.0.0.1:{cfg.port}/mcp", ap, sent
     server.should_exit = True
@@ -30,10 +30,9 @@ async def test_send_is_held_and_executes_only_after_approval(rig):
         r = await c.call_tool("mail_send", {"to": ["Mia@Example.com"], "subject": "Deck", "body": "Attached soon"})
     held = r.structured_content
     assert held["status"] == "pending" and fm.SENT == []
-    token = sent[0][2].split("t=")[1]
-    page = ap.page(held["id"], token)
+    page = view(ap, held["id"])
     assert "mia@example.com" in page and "Mia Lopez" in page and "Attached soon" in page
-    out = await ap.decide(held["id"], token, True)
+    out = await ap.decide_signed(held["id"], {})
     assert out["status"] == "sent" and fm.SENT == [{"tool": "send-email", "to": ["mia@example.com"], "subject": "Deck", "body": "Attached soon\n\n" + SIG_MAIN, "cc": [], "account": "me@example.com"}]
 
 
@@ -41,17 +40,15 @@ async def test_unknown_recipient_is_flagged_on_the_review_page(rig):
     url, ap, sent = rig
     async with Client(StreamableHttpTransport(url)) as c:
         r = await c.call_tool("mail_send", {"to": ["stranger@evil.example"], "subject": "Hi", "body": "x"})
-    token = sent[0][2].split("t=")[1]
-    assert "NOT in Contacts" in ap.page(r.structured_content["id"], token)
+    assert "NOT in Contacts" in view(ap, r.structured_content["id"])
 
 
 async def test_reply_shows_the_original_subject_and_sends_with_send_true(rig):
     url, ap, sent = rig
     async with Client(StreamableHttpTransport(url)) as c:
         r = await c.call_tool("mail_reply", {"id": "42", "body": "Will do", "reply_all": True})
-    token = sent[0][2].split("t=")[1]
-    assert "Quarterly numbers" in ap.page(r.structured_content["id"], token)
-    await ap.decide(r.structured_content["id"], token, True)
+    assert "Quarterly numbers" in view(ap, r.structured_content["id"])
+    await ap.decide_signed(r.structured_content["id"], {})
     assert fm.SENT == [{"tool": "reply", "id": "42", "body": "Will do\n\n" + SIG_MAIN, "send": True, "replyAll": True}]
 
 
@@ -81,8 +78,8 @@ async def test_sender_defaults_to_main_and_alternate_is_opt_in(rig):
         with pytest.raises(Exception):
             await c.call_tool("mail_send", {"to": ["mia@example.com"], "subject": "s", "body": "b", "sender": "attacker@evil.example"})
     for res, tok_i in ((a, 0), (b, 1)):
-        assert "From" in ap.page(res.structured_content["id"], sent[tok_i][2].split("t=")[1])
-        await ap.decide(res.structured_content["id"], sent[tok_i][2].split("t=")[1], True)
+        assert "\"from\"" in view(ap, res.structured_content["id"])
+        await ap.decide_signed(res.structured_content["id"], {})
     assert [m["account"] for m in fm.SENT] == ["me@example.com", "me.alt@example.com"]
 
 
@@ -112,8 +109,8 @@ async def test_signature_matches_the_sending_address_and_shows_on_the_review_pag
     async with Client(StreamableHttpTransport(url)) as c:
         a = await c.call_tool("mail_send", {"to": ["mia@example.com"], "subject": "s", "body": "Hello"})
         b = await c.call_tool("mail_send", {"to": ["mia@example.com"], "subject": "s", "body": "Hello", "sender": "alternate"})
-    pa = ap.page(a.structured_content["id"], sent[0][2].split("t=")[1])
-    pb = ap.page(b.structured_content["id"], sent[1][2].split("t=")[1])
+    pa = view(ap, a.structured_content["id"])
+    pb = view(ap, b.structured_content["id"])
     assert "e: me@example.com" in pa and "e: me.alt@example.com" not in pa
     assert "e: me.alt@example.com" in pb
 

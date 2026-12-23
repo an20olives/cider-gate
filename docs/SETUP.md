@@ -23,7 +23,14 @@ bash mac/scripts/install.sh          # token in Keychain, builds CiderPress.app,
 sudo bash mac/scripts/install-power.sh   # keep awake with the lid closed, only on AC power
 ```
 
-Turn Tailscale on (and "Run at login"). The first calls trigger macOS permission prompts for the app
+Turn Tailscale on (and "Run at login"), then forward the bridge's port to it. The bridge listens only on
+`127.0.0.1`, so the macOS firewall can stay on without an exception. Run this once:
+
+```bash
+/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --tcp 8765 tcp://127.0.0.1:8765
+```
+
+The first calls trigger macOS permission prompts for the app
 (Reminders, Calendar, Contacts, Notes automation, Mail automation). Click **Allow**. For Messages history grant
 **Full Disk Access** to the app in System Settings. Check health any time: `bash mac/scripts/doctor.sh`.
 

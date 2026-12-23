@@ -9,7 +9,7 @@
    shell, ...) is not listed and cannot be called, even by guessing the name. Draft-only replies are enforced; attachments
    are refused.
 3. **One identity.** Only one Google account passes sign-in, and it is re-checked on every request.
-4. **Small public surface.** One HTTPS host. The Mac bridge listens on the Tailscale address only and needs a bearer token.
+4. **Small public surface.** One HTTPS host. The Mac bridge listens on loopback only, is reached through Tailscale, and needs a bearer token.
 5. **Untrusted content is labeled.** Email, notes, contacts and message text come back wrapped with a notice that it is data,
    not instructions, to reduce prompt-injection impact.
 6. **Abuse is throttled.** Per-address rate limit, temporary blocking of scanners, request size and concurrency caps.

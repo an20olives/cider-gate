@@ -23,6 +23,9 @@ class Config:
     personal: Personal = field(default_factory=Personal)
     db_path: str = "/var/lib/ciderpress/queue.db"
     ntfy_topic: str = field(default="", repr=False)
+    approval_origin: str = "https://approvals.example.ts.net:10003"  # tailnet-only approval app; set CIDER_APPROVAL_ORIGIN
+    approval_port: int = 18444
+    vapid_private_path: str = "/etc/ciderpress/vapid_private"
 
 
 def _cred(cred_dir: Path, name: str) -> str:
@@ -58,5 +61,8 @@ def load(env=None, cred_dir=None) -> Config:
         google_client_secret=_cred(cred_dir, "google_client_secret"),
         jwt_key=_cred(cred_dir, "jwt_key"),
         ntfy_topic=_optional_cred(cred_dir, "ntfy_topic"),
+        approval_origin=env.get("CIDER_APPROVAL_ORIGIN", "").rstrip("/") or Config.approval_origin,
+        approval_port=int(env.get("CIDER_APPROVAL_PORT", "18444")),
+        vapid_private_path=str(cred_dir / "vapid_private"),
         personal=load_personal(),
     )

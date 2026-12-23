@@ -35,7 +35,7 @@ when it is back), **push alerts** when the Mac stays down, and a **security log*
 
 <p align="center"><img src="assets/architecture.svg" alt="Architecture: phone, Anthropic cloud, gateway, Mac bridge, Apple apps" width="900"></p>
 
-1. **Bridge (Mac):** wraps the Apple apps as MCP tools, listens on the Tailscale IP only, needs a bearer token.
+1. **Bridge (Mac):** wraps the Apple apps as MCP tools, listens on loopback only (Tailscale forwards to it), needs a bearer token.
 2. **Gateway (always-on Linux box):** the only public surface. Google sign-in for one account, rate limiting,
    a deny-by-default tool allowlist, untrusted-content labels, held sends, offline queue, logs.
 3. **Approval:** a send creates a pending request and pings your phone; the link opens a page showing the exact

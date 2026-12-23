@@ -88,43 +88,9 @@ def make_call_mac(cfg: Config):
     return call_mac
 
 
-SEC_HEADERS = {"Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
-               "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'"}
-
-
-def _register_approval_routes(proxy, approvals):
-    from urllib.parse import parse_qs
-
-    from starlette.responses import HTMLResponse
-
-    def reply(body, status=200):
-        return HTMLResponse(body, status_code=status, headers=SEC_HEADERS)
-
-    @proxy.custom_route("/approve/{aid}", methods=["GET", "POST"])
-    async def approve(request):
-        aid = request.path_params["aid"]
-        if request.method == "GET":
-            try:
-                return reply(approvals.page(aid, request.query_params.get("t", "")))
-            except KeyError:
-                return reply("<p>Not found.</p>", 404)
-            except PermissionError:
-                return reply("<p>Not allowed.</p>", 403)
-        form = parse_qs((await request.body()).decode(errors="ignore"))
-        token, action = (form.get("t") or [""])[0], (form.get("action") or [""])[0]
-        out = await approvals.decide(aid, token, action == "approve")
-        st = out["status"]
-        if st == "unknown":
-            return reply("<p>Not found.</p>", 404)
-        if st == "rejected":
-            return reply("<p>Not allowed.</p>", 403)
-        note = out.get("message", "")
-        return reply(f"<body style='font-family:system-ui;max-width:34em;margin:1em auto;padding:0 1em'><h2>Status: {st}</h2><p>{note}</p>")
-
-
 def build_app(cfg: Config, auth=None, audit_path=AUDIT_PATH, store=None, approvals=None):
     store = store or Store(":memory:")
-    approvals = approvals or Approvals(store, make_call_mac(cfg), lambda *a, **k: None, cfg.public_url)
+    approvals = approvals or Approvals(store, make_call_mac(cfg), lambda *a, **k: None)
     proxy = FastMCP.as_proxy(Client(_transport(cfg), timeout=MAC_TIMEOUT_S), name="cider-press", auth=auth,
                              instructions=INSTRUCTIONS)
 
@@ -135,7 +101,6 @@ def build_app(cfg: Config, auth=None, audit_path=AUDIT_PATH, store=None, approva
         """Check whether a held send was approved on the user's phone: pending, sent, denied, expired, failed or unknown."""
         return approvals.status(id)
 
-    _register_approval_routes(proxy, approvals)
     call_mac = make_call_mac(cfg)
 
     async def describe(addresses):
@@ -193,6 +158,24 @@ def build_app(cfg: Config, auth=None, audit_path=AUDIT_PATH, store=None, approva
         summary = {"to": f"{c['name']} ({handle})", "text": text}
         return await approvals.request("messages", summary, "messages_send_raw", {"handle": handle, "text": text})
 
+    @proxy.tool(annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False})
+    async def shortcuts_run(name: str, input: str | None = None) -> dict:
+        """Run one of the user's allow-listed Shortcuts (see shortcuts_list). 'open' ones (lights, scenes, timers) run immediately; 'gated' ones are held until the user approves with their passkey, and return a pending id (check with cider_approval_status). Optional text input, max 4000 characters."""
+        try:
+            listed = (await call_mac("shortcuts_list", {})).get("result") or []
+        except Exception as e:
+            raise ToolError("Could not read the Shortcuts list (the Mac may be offline). Try again shortly.") from e
+        entry = next((x for x in listed if x["name"] == name), None)
+        if entry is None:
+            raise ToolError("That shortcut is not on the allow-list. Use shortcuts_list to see what is available.")
+        if input is not None and len(input) > 4000:
+            raise ToolError("input must be 4000 characters or fewer")
+        args = {"name": name, **({"input": input} if input else {})}
+        if entry["class"] == "open":
+            return await call_mac("shortcuts_run_open", args)
+        summary = {"shortcut": name, "note": entry.get("note", ""), "input": input or ""}
+        return await approvals.request("shortcut", summary, "shortcuts_run_gated", args)
+
     @proxy.tool
     async def mail_reply(id: str, body: str, reply_all: bool = False, account: str | None = None,
                          mailbox: str | None = None) -> dict:
@@ -227,18 +210,43 @@ def build_app(cfg: Config, auth=None, audit_path=AUDIT_PATH, store=None, approva
     proxy.add_middleware(MacErrors())
     return proxy.http_app(path="/mcp")
 
-def make_app(cfg: Config, store=None):
-    """The app that actually gets served: always behind Google sign-in and the rate limiter."""
+def build_approvals(cfg: Config, store):
+    """Held-send engine shared by the public tools (which create requests) and the tailnet approval app."""
+    from .push import PushSender, vapid_subject
+    from .watch import make_notifier
+
+    push = None
+    try:
+        push = PushSender(store, cfg.vapid_private_path, vapid_subject(cfg.approval_origin))
+    except Exception as e:  # a bad key must not stop the gateway; ntfy still reports pending approvals
+        print(f"push disabled: {type(e).__name__}", file=sys.stderr)
+    return Approvals(store, make_call_mac(cfg), make_notifier(cfg.ntfy_topic), push=push)
+
+
+def make_app(cfg: Config, store=None, approvals=None):
+    """The public app that gets served via Funnel: always behind Google sign-in and the rate limiter."""
     from .auth import build_auth
     from .ratelimit import RateLimit
     from .securitylog import SecurityLog
 
-    from .watch import make_notifier
-
     store = store or Store(":memory:")
-    approvals = Approvals(store, make_call_mac(cfg), make_notifier(cfg.ntfy_topic), cfg.public_url)
+    approvals = approvals or build_approvals(cfg, store)
     return RateLimit(build_app(cfg, auth=build_auth(cfg), store=store, approvals=approvals),
                      log=SecurityLog(ACCESS_LOG_PATH))
+
+
+def make_approval_app(cfg: Config, store, approvals):
+    """The tailnet-only approval app (never behind Funnel)."""
+    from .approval_app import build_approval_app
+    from .push import vapid_public_key
+    from .watch import make_notifier
+
+    try:
+        vapid_public = vapid_public_key(cfg.vapid_private_path)
+    except Exception:
+        vapid_public = ""
+    return build_approval_app(cfg, approvals, make_call_mac(cfg), store, notify=make_notifier(cfg.ntfy_topic),
+                              vapid_public=vapid_public)
 
 
 async def _serve(cfg: Config):
@@ -248,11 +256,18 @@ async def _serve(cfg: Config):
 
     store = Store(cfg.db_path)
     replayer = Replayer(store, make_call_mac(cfg), audit_path=AUDIT_PATH)
-    server = uvicorn.Server(uvicorn.Config(make_app(cfg, store), host="127.0.0.1", port=cfg.port, log_level="info", access_log=False))
+    approvals = build_approvals(cfg, store)
+    server = uvicorn.Server(uvicorn.Config(make_app(cfg, store, approvals), host="127.0.0.1", port=cfg.port, log_level="info", access_log=False))
+    approval_server = uvicorn.Server(uvicorn.Config(make_approval_app(cfg, store, approvals), host="127.0.0.1",
+                                                    port=cfg.approval_port, log_level="info", access_log=False))
+    approval_server.install_signal_handlers = lambda: None  # the public server owns shutdown signals
     worker = asyncio.create_task(replayer.run())
+    side = asyncio.create_task(approval_server.serve())
     try:
         await server.serve()
     finally:
+        approval_server.should_exit = True
+        await side
         worker.cancel()
 
 

@@ -48,6 +48,55 @@ def mail_reply(id: str, body: str, send: bool = True, replyAll: bool = False, tr
     return "ok"
 
 
+SHORTCUTS_RUN = []
+
+
+@mcp.tool
+def shortcuts_list() -> list[dict]:
+    return [{"name": "Home Off", "class": "open", "note": "Turns off home accessories"},
+            {"name": "Reset Weekly Sprint", "class": "gated", "note": "Removes reminders"}]
+
+
+@mcp.tool
+def shortcuts_run_open(name: str, input: str | None = None) -> dict:
+    SHORTCUTS_RUN.append(("open", name, input))
+    return {"name": name, "output": "ok"}
+
+
+@mcp.tool
+def notes_append(id: str, text: str) -> dict:
+    return {"id": id}
+
+
+@mcp.tool
+def files_delete(path: str) -> dict:
+    return {"path": path, "trashed": True}
+
+
+@mcp.tool
+def hue_list() -> dict:
+    return {"lights": [{"id": "L1", "name": "Desk Lamp", "on": True}], "rooms": [], "scenes": []}
+
+
+@mcp.tool
+def hue_set(id: str, on: bool | None = None) -> dict:
+    return {"ok": True}
+
+
+APPROVED = []  # approved_send calls the Mac received (request + assertion)
+
+
+@mcp.tool
+def approved_send(request: dict, assertion: dict) -> dict:
+    APPROVED.append({"request": request, "assertion": assertion})
+    if request["tool"] == "shortcuts_run_gated":
+        SHORTCUTS_RUN.append(("gated", request["args"]["name"], request["args"].get("input")))
+        return {"status": "sent", "result": "ok"}
+    run = {"mail_send-email": mail_send_email, "mail_reply-to-message": mail_reply, "messages_send_raw": messages_send_raw}
+    run[request["tool"]].fn(**request["args"])
+    return {"status": "sent", "result": "ok"}
+
+
 def app(token):
     inner = mcp.http_app(path="/mcp")
 

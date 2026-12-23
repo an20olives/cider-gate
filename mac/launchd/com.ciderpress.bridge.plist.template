@@ -4,7 +4,7 @@
 <dict>
   <key>Label</key><string>com.ciderpress.bridge</string>
   <key>ProgramArguments</key>
-  <array><string>__HOME__/Applications/CiderPress.app/Contents/MacOS/CiderPress</string></array>
+  <array><string>__HOME__/Library/Application Support/CiderPress/CiderPress.app/Contents/MacOS/CiderPress</string></array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>10</integer>
