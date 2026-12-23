@@ -46,8 +46,10 @@ def build_approval_app(cfg, approvals, call_mac, store, notify=lambda *a, **k: N
         except Exception:
             return {}
 
-    def allow_ids():
-        return [d["credential_id"] for d in store.device_list()]
+    def signers(exclude=None):
+        """Passkeys that may sign, plus which device each belongs to so a device can use its own first."""
+        devices = {d["label"]: d["credential_id"] for d in store.device_list() if d["label"] != exclude}
+        return {"allowCredentials": list(devices.values()), "devices": devices, "rpId": rp_id}
 
     async def in_contacts(addrs):
         out = {}
@@ -92,7 +94,7 @@ def build_approval_app(cfg, approvals, call_mac, store, notify=lambda *a, **k: N
         if not card:
             return api({"status": "unknown"}, 404)
         card["flags"] = await flags_for(card)
-        card.update(allowCredentials=allow_ids(), rpId=rp_id)
+        card.update(signers())
         return api(card)
 
     async def api_decide(request):
@@ -144,7 +146,7 @@ def build_approval_app(cfg, approvals, call_mac, store, notify=lambda *a, **k: N
             return api({"status": "error", "reason": "unknown_device"}, 404)
         r = build_request(secrets.token_urlsafe(16), "device", "remove_device", {"label": label}, clock(), REMOVE_TTL_S)
         return api({"request": r, "challenge": _b64(challenge_for(r)), "fingerprint": fingerprint(r),
-                    "allowCredentials": allow_ids(), "rpId": rp_id})
+                    **signers(exclude=label)})
 
     async def remove_device(request):
         data = await body_json(request)

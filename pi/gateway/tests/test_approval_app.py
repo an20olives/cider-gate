@@ -75,6 +75,7 @@ async def test_request_api_has_challenge_flags_and_credentials(rig):
     rig.store.device_add("iphone", "cred1", 1.0)
     r = await rig.mail(to=["new@example.com"])
     j = (await rig.http.get(f"/api/request/{r['id']}")).json()
+    assert j["devices"] == {"iphone": "cred1"}
     assert j["allowCredentials"] == ["cred1"] and j["rpId"] == HOST and j["challenge"]
     assert "not-in-contacts" in j["flags"]
     assert (await rig.http.get("/api/request/zzz")).status_code == 404
@@ -124,6 +125,7 @@ async def test_device_removal_flow(rig):
     rig.store.device_add("mac", "c2", 1.0)
     req = (await rig.http.post("/api/devices/remove-request", json={"label": "iphone"})).json()
     assert req["request"]["tool"] == "remove_device" and req["request"]["args"] == {"label": "iphone"}
+    assert req["allowCredentials"] == ["c2"]  # a device cannot sign its own removal
     rig.mac["remove_device"] = {"status": "rejected", "reason": "bad_signature"}
     out = (await rig.http.post("/api/devices/remove", json={"label": "iphone", "request": req["request"], "assertion": {}})).json()
     assert out["status"] == "rejected" and len(rig.store.device_list()) == 2

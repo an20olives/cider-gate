@@ -9,10 +9,19 @@ async function post(url, body) {
   return data;
 }
 function setStatus(text) { const el = document.getElementById("status"); if (el) el.textContent = text; }
+// iCloud syncs passkeys between devices, so ask for this device's own one first: the log then names the
+// right device. If that fails, the next try accepts any enrolled passkey.
+let ownFirst = true;
+function pickCredentials(info) {
+  const own = (info.devices || {})[localStorage.getItem("device-label")];
+  const ids = ownFirst && info.allowCredentials.includes(own) ? [own] : info.allowCredentials;
+  ownFirst = false;
+  return ids;
+}
 async function sign(info) {
   const cred = await navigator.credentials.get({ publicKey: {
     challenge: b64u.dec(info.challenge), rpId: info.rpId, userVerification: "required", timeout: 60000,
-    allowCredentials: info.allowCredentials.map((id) => ({ type: "public-key", id: b64u.dec(id) })) } });
+    allowCredentials: pickCredentials(info).map((id) => ({ type: "public-key", id: b64u.dec(id) })) } });
   const r = cred.response;
   return { id: cred.id, rawId: b64u.enc(cred.rawId), type: cred.type, response: {
     clientDataJSON: b64u.enc(r.clientDataJSON), authenticatorData: b64u.enc(r.authenticatorData),
